@@ -2,9 +2,9 @@
  * ============================================
  * QUESTION CLASS
  * ============================================
- * 
+ *
  * This class handles displaying and interacting with a single question.
- * 
+ *
  * PROPERTIES TO CREATE:
  * - quiz (Quiz) - Reference to the Quiz instance
  * - container (HTMLElement) - DOM element to render into
@@ -19,7 +19,7 @@
  * - answered (boolean) - Has user answered? Starts false
  * - timerInterval (number) - The setInterval ID
  * - timeRemaining (number) - Seconds left, starts at 30 seconds
- * 
+ *
  * METHODS TO IMPLEMENT:
  * - constructor(quiz, container, onQuizEnd)
  * - decodeHtml(html) - Decode HTML entities like &amp;
@@ -35,17 +35,17 @@
  * - highlightCorrectAnswer() - Show correct answer
  * - getNextQuestion() - Load next or show results
  * - animateQuestion(duration) - Transition to next
- * 
+ *
  * HTML ENTITIES:
  * The API returns text with HTML entities like:
  * - &amp; should become &
  * - &quot; should become "
  * - &#039; should become '
- * 
+ *
  * Use this trick to decode:
  * const doc = new DOMParser().parseFromString(html, 'text/html');
  * return doc.documentElement.textContent;
- * 
+ *
  * SHUFFLE ALGORITHM (Fisher-Yates):
  * for (let i = array.length - 1; i > 0; i--) {
  *   const j = Math.floor(Math.random() * (i + 1));
@@ -53,36 +53,36 @@
  * }
  */
 
-import {allQuestions} from "./index.js"
+import { allQuestions } from "./index.js";
 import Quiz from "./quiz.js";
 
 export default class Question {
-  
-
-   constructor(quiz,container,onQuizEnd){
-      
-this.quiz = quiz; // Store reference to the quiz
+  constructor(quiz, container, onQuizEnd) {
+    this.quiz = quiz; // Store reference to the quiz
     this.container = container;
-    
+
     // Get the data for the current question
-    this.questionData = quiz.getCurrentQuestion(); 
+    this.questionData = quiz.getCurrentQuestion();
 
     // Extract details from the API response object
     this.question = this.questionData.question;
     this.correctAnswer = this.questionData.correct_answer;
     this.category = this.questionData.category;
     this.difficulty = this.questionData.difficulty;
-    
-    // Combine correct and incorrect answers for the UI
-    this.allAnswers = [this.correctAnswer, ...this.questionData.incorrect_answers];
-    // Optional: Shuffle this.allAnswers so the correct one isn't always first
-      this.index=(this.quiz.currentQuestionIndex)+1
-      this.score=this.quiz.score
-     this.onQuizEnd=onQuizEnd;
 
-   }
-      displayQuestion(){
-     this.container.innerHTML=` <div class="game-card question-card">
+    // Combine correct and incorrect answers for the UI
+    this.allAnswers = [
+      this.correctAnswer,
+      ...this.questionData.incorrect_answers,
+    ].sort();
+    // Optional: Shuffle this.allAnswers so the correct one isn't always first
+    this.index = this.quiz.currentQuestionIndex + 1;
+    this.score = this.quiz.score;
+    this.onQuizEnd = onQuizEnd;
+  }
+  
+  displayQuestion() {
+    this.container.innerHTML = ` <div class="game-card question-card">
       
       <div class="xp-bar-container">
         <div class="xp-bar-header">
@@ -90,7 +90,9 @@ this.quiz = quiz; // Store reference to the quiz
           <span class="xp-value">Question ${this.index}/${this.onQuizEnd}</span>
         </div>
         <div class="xp-bar">
-          <div class="xp-bar-fill" style="width: ${((this.index)*100)/this.onQuizEnd}%"></div>
+          <div class="xp-bar-fill" style="width: ${
+            (this.index * 100) / this.onQuizEnd
+          }%"></div>
         </div>
       </div>
 
@@ -116,12 +118,16 @@ this.quiz = quiz; // Store reference to the quiz
       <h2 class="question-text">${this.question}</h2>
 
       <div class="answers-grid">
-            ${this.allAnswers.map((ans, index) => `
+            ${this.allAnswers
+              .map(
+                (ans, index) => `
                 <button class="answer-btn" data-answer="${ans}">
                     <span class="answer-key">${index + 1}</span>
                     <span class="answer-text">${ans}</span>
                 </button>
-            `).join('')}
+            `
+              )
+              .join("")}
       </div>
 
       <p class="keyboard-hint">
@@ -134,9 +140,42 @@ this.quiz = quiz; // Store reference to the quiz
           <div class="score-item-value">${this.score}</div>
         </div>
       </div>
-    </div>`
-  
-   }
+    </div>`;
+   let buttons = document.querySelectorAll(".answer-btn"); 
+   buttons.forEach((item) => {
+      item.addEventListener("click", (e) => {
+        this.checkAnswer(e.target);  
+      });
+
+    });
+  }
+
+  checkAnswer(choiceElement) {
+    if (choiceElement.getAttribute("data-answer") == this.correctAnswer) {
+      choiceElement.classList.add("correct")
+      this.quiz.incrementScore()
+    } else {
+      choiceElement.classList.add("wrong")
+      this.highlightCorrectAnswer()
+    }
+    setTimeout(()=>{
+      this.getNextQuestion();
+    } ,1000)
+  let buttons =document.querySelectorAll(".answer-btn");
+    buttons.forEach((button)=>{
+      button.classList.add("disabled")
+    })
+  }
+  highlightCorrectAnswer(){
+    this.container.querySelector(`[data-answer="${this.correctAnswer}"]`).classList.add("correct-reveal")
+  }
+ getNextQuestion(){
+     if( this.quiz.nextQuestion()) {
+    this.question=new Question(this.quiz, this.container, this.onQuizEnd)
+    this.question.displayQuestion();
+   };
+  }
+
   // TODO: Create constructor(quiz, container, onQuizEnd)
   // 1. Store the three parameters
   // 2. Get question data: this.questionData = quiz.getCurrentQuestion()
@@ -145,23 +184,19 @@ this.quiz = quiz; // Store reference to the quiz
   // 5. Decode wrong answers (use .map())
   // 6. Shuffle all answers
   // 7. Initialize: answered = false, timerInterval = null, timeRemaining
-  
-  
+
   // TODO: Create decodeHtml(html) method
   // Use DOMParser to decode HTML entities
-  
-  
+
   // TODO: Create shuffleAnswers() method
   // 1. Combine wrongAnswers and correctAnswer into one array
   // 2. Shuffle using Fisher-Yates algorithm
   // 3. Return shuffled array
-  
-  
+
   // TODO: Create getProgress() method
   // Calculate: ((index + 1) / quiz.numberOfQuestions) * 100
   // Round to whole number
-  
-  
+
   // TODO: Create displayQuestion() method
   // 1. Create HTML string for the question card
   //    (See index.html for the structure to use)
@@ -170,19 +205,15 @@ this.quiz = quiz; // Store reference to the quiz
   // 4. Call this.addEventListeners()
   // 5. Call this.startTimer()
 
-
-  
   // TODO: Create addEventListeners() method
   // 1. Get all answer buttons: document.querySelectorAll('.answer-btn')
   // 2. Add click event to each: call this.checkAnswer(button)
   // 3. Add keyboard support: listen for keys 1-4
   //    Valid keys are: ['1', '2', '3', '4']
-  
-  
+
   // TODO: Create removeEventListeners() method
   // Remove any keyboard listeners you added
-  
-  
+
   // TODO: Create startTimer() method
   // 1. Get timer display element
   // 2. Use setInterval to run every 1000ms (1 second)
@@ -190,20 +221,17 @@ this.quiz = quiz; // Store reference to the quiz
   // 4. Update the display
   // 5. If timeRemaining <= 10 seconds, add 'warning' class
   // 6. If timeRemaining <= 0, call stopTimer() and handleTimeUp()
-  
-  
+
   // TODO: Create stopTimer() method
   // Use clearInterval(this.timerInterval)
-  
-  
+
   // TODO: Create handleTimeUp() method
   // 1. Set answered = true
   // 2. Call removeEventListeners()
   // 3. Show correct answer (add 'correct' class)
   // 4. Show "TIME'S UP!" message
   // 5. Call animateQuestion() after a delay
-  
-  
+
   // TODO: Create checkAnswer(choiceElement) method
   // 1. If already answered, return early
   // 2. Set answered = true
@@ -214,23 +242,19 @@ this.quiz = quiz; // Store reference to the quiz
   // 7. If wrong: add 'wrong' class, call highlightCorrectAnswer()
   // 8. Disable other buttons (add 'disabled' class)
   // 9. Call animateQuestion()
-  
-  
+
   // TODO: Create highlightCorrectAnswer() method
   // Find the button with correct answer and add 'correct-reveal' class
-  
-  
+
   // TODO: Create getNextQuestion() method
   // 1. Call quiz.nextQuestion()
   // 2. If returns true: create new Question and display it
   // 3. If returns false: show results using quiz.endQuiz()
   //    Also add click listener to Play Again button
-  
-  
+
   // TODO: Create animateQuestion(duration) method
   // 1. Wait for 1500ms (transition delay)
   // 2. Add 'exit' class to question card
   // 3. Wait for duration
   // 4. Call getNextQuestion()
-  
 }
